@@ -125,14 +125,47 @@ function Index() {
               총 <span className="font-semibold text-foreground">{results.length}</span>건의
               사업을 찾았습니다
             </p>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {results.map((row, idx) => (
-                <ProjectCard
-                  key={idx}
-                  row={row}
-                  onClick={() => setSelected(row)}
-                />
-              ))}
+            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="bg-primary text-primary-foreground">
+                    <th className="border-b border-slate-200 px-4 py-3 text-left font-semibold">사업명</th>
+                    <th className="border-b border-slate-200 px-4 py-3 text-left font-semibold">분야</th>
+                    <th className="border-b border-slate-200 px-4 py-3 text-left font-semibold">유형</th>
+                    <th className="border-b border-slate-200 px-4 py-3 text-left font-semibold">법정분류</th>
+                    <th className="border-b border-slate-200 px-4 py-3 text-left font-semibold">관리단계</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {results.map((row, idx) => (
+                    <tr
+                      key={idx}
+                      onClick={() => setSelected(row)}
+                      className={`cursor-pointer border-b border-slate-200 transition hover:bg-primary/5 ${
+                        idx % 2 === 0 ? "bg-white" : "bg-slate-50"
+                      }`}
+                    >
+                      <td className="px-4 py-3 font-medium text-foreground">
+                        {row.ProjectName ?? "(사업명 없음)"}
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">{row.Sector || "-"}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{row.Type || "-"}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{row.LegalCategory || "-"}</td>
+                      <td className="px-4 py-3">
+                        {row.ManagementStage ? (
+                          <span
+                            className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${stageClass(row.ManagementStage)}`}
+                          >
+                            {row.ManagementStage}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">-</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </>
         )}
