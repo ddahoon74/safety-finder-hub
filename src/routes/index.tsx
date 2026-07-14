@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Loader2, MapPin, Building2, Layers, Tag } from "lucide-react";
+import { Search, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
