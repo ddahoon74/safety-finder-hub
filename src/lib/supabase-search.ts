@@ -29,7 +29,7 @@ export async function searchProjects(keyword: string): Promise<ProjectRow[]> {
   const safe = trimmed.replace(/[%_]/g, (m) => `\\${m}`);
 
   const { data, error } = await supabaseSearch
-    .from("review_41")
+    .from("Review_41")
     .select(
       '"Province","District","Bureau","Department","AccountType","ProjectName","Sector","Type","LegalCategory","ManagementStage"',
     )
