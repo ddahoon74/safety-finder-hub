@@ -6,9 +6,9 @@
 
 @theme {
   --font-sans:
-    "Noto Serif KR", "Nanum Myeongjo", ui-serif, Georgia, serif;
+    "Nanum Gothic", ui-sans-serif, system-ui, sans-serif;
   --font-serif:
-    "Noto Serif KR", "Nanum Myeongjo", ui-serif, Georgia, serif;
+    "Nanum Gothic", ui-sans-serif, system-ui, sans-serif;
   --color-brand: #1428a0;
   --color-brand-foreground: #ffffff;
   --color-stage-prevent: #0ea5e9;
