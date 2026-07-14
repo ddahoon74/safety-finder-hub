@@ -4,6 +4,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  --font-sans:
+    "Noto Serif KR", "Nanum Myeongjo", ui-serif, Georgia, serif;
+  --font-serif:
+    "Noto Serif KR", "Nanum Myeongjo", ui-serif, Georgia, serif;
+  --color-brand: #1428a0;
+  --color-brand-foreground: #ffffff;
+  --color-stage-prevent: #0ea5e9;
+  --color-stage-prepare: #14b8a6;
+  --color-stage-respond: #f97316;
+  --color-stage-recover: #8b5cf6;
+}
+
 /*
  * Design system definition.
  *
@@ -69,8 +82,8 @@
   --card-foreground: oklch(0.129 0.042 264.695);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
+  --primary: oklch(0.32 0.19 265);
+  --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
