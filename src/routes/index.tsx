@@ -176,59 +176,6 @@ function Index() {
   );
 }
 
-function ProjectCard({
-  row,
-  onClick,
-}: {
-  row: ProjectRow;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="line-clamp-2 flex-1 text-base font-semibold leading-snug text-foreground group-hover:text-primary">
-          {row.ProjectName ?? "(사업명 없음)"}
-        </h3>
-        {row.ManagementStage && (
-          <span
-            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${stageClass(row.ManagementStage)}`}
-          >
-            {row.ManagementStage}
-          </span>
-        )}
-      </div>
-
-      <div className="mt-4 space-y-2 text-sm text-muted-foreground">
-        <Row icon={<MapPin className="h-4 w-4" />}>
-          {[row.Province, row.District].filter(Boolean).join(" · ") || "-"}
-        </Row>
-        <Row icon={<Building2 className="h-4 w-4" />}>
-          {[row.Bureau, row.Department].filter(Boolean).join(" · ") || "-"}
-        </Row>
-        <Row icon={<Layers className="h-4 w-4" />}>{row.Sector || "-"}</Row>
-        <Row icon={<Tag className="h-4 w-4" />}>{row.Type || "-"}</Row>
-      </div>
-    </button>
-  );
-}
-
-function Row({
-  icon,
-  children,
-}: {
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="text-slate-400">{icon}</span>
-      <span className="line-clamp-1">{children}</span>
-    </div>
-  );
-}
 
 function DetailDialog({
   row,
