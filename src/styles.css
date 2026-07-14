@@ -4,6 +4,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  --font-sans:
+    "Noto Serif KR", "Nanum Myeongjo", ui-serif, Georgia, serif;
+  --font-serif:
+    "Noto Serif KR", "Nanum Myeongjo", ui-serif, Georgia, serif;
+  --color-brand: #1428a0;
+  --color-brand-foreground: #ffffff;
+  --color-stage-prevent: #0ea5e9;
+  --color-stage-prepare: #14b8a6;
+  --color-stage-respond: #f97316;
+  --color-stage-recover: #8b5cf6;
+}
+
 /*
  * Design system definition.
  *
