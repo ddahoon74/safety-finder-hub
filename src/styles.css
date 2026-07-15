@@ -6,16 +6,16 @@
 
 @theme {
   --font-sans:
-    "Nanum Gothic", ui-sans-serif, system-ui, sans-serif;
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Apple SD Gothic Neo", "Nanum Gothic", ui-sans-serif, system-ui, sans-serif;
   --font-serif:
-    "Nanum Gothic", ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #1428a0;
+    -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Apple SD Gothic Neo", "Nanum Gothic", ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #007aff;
   --color-brand-foreground: #ffffff;
-  --color-stage-prevent: #0ea5e9;
-  --color-stage-prepare: #14b8a6;
-  --color-stage-respond: #f97316;
-  --color-stage-recover: #8b5cf6;
+  --color-accent-indigo: #5856d6;
 }
+
 
 /*
  * Design system definition.
