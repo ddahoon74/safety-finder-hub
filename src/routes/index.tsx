@@ -38,6 +38,15 @@ const SECTOR_PALETTE = ["#007AFF", "#0A84FF", "#5AC8FA", "#5856D6", "#32ADE6", "
 const TYPE_PALETTE = ["#AF52DE", "#BF5AF2", "#5856D6", "#FF2D92", "#DA70D6", "#9370DB", "#8E44EC"];
 const LEGAL_PALETTE = ["#6E6E73", "#8E8E93", "#3A3A3C", "#48484A", "#636366", "#545458", "#7C7C82"];
 
+// --- Samsung-blue single-tone palette for statistics breakdown panels
+const BREAKDOWN_COLORS = ["#1428A0", "#4D67C3", "#8093D5", "#B3BFE7"];
+function breakdownColor(entries: { label: string; count: number }[], targetLabel: string): string {
+  if (targetLabel === "기타") return "#D1D5DB";
+  const idx = entries.findIndex((e) => e.label === targetLabel);
+  if (idx >= 0 && idx < BREAKDOWN_COLORS.length) return BREAKDOWN_COLORS[idx];
+  return "#D1D5DB";
+}
+
 function hashIdx(value: string, len: number) {
   let h = 0;
   for (let i = 0; i < value.length; i++) h = (h * 31 + value.charCodeAt(i)) >>> 0;
@@ -112,11 +121,9 @@ function colorForField(field: Field, label: string): string {
 
 function Donut({
   entries,
-  field,
-  size = 160,
+  size = 150,
 }: {
   entries: { label: string; count: number }[];
-  field: Field;
   size?: number;
 }) {
   const total = entries.reduce((s, x) => s + x.count, 0) || 1;
@@ -137,7 +144,7 @@ function Donut({
     const xi1 = r + inner * Math.cos(start);
     const yi1 = r + inner * Math.sin(start);
     const d = `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${xi2} ${yi2} A ${inner} ${inner} 0 ${large} 0 ${xi1} ${yi1} Z`;
-    return { d, color: colorForField(field, e.label), label: e.label, count: e.count };
+    return { d, color: breakdownColor(entries, e.label), label: e.label, count: e.count };
   });
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
@@ -163,7 +170,7 @@ function StatItem({
   const top = arr[0];
   const pct = top && total > 0 ? Math.round((top.count / total) * 100) : 0;
   const color = top ? colorForField(field, top.label) : "#8E8E93";
-  const display = useMemo(() => topWithOther(arr, 5), [arr]);
+  const display = useMemo(() => topWithOther(arr, 4), [arr]);
 
   return (
     <div className="flex flex-col">
@@ -186,25 +193,33 @@ function StatItem({
         )}
       </div>
       {expanded && top && (
-        <div className="mt-4 flex flex-col items-start gap-4 rounded-2xl bg-[#f8f8fa] p-4 sm:flex-row">
-          <Donut entries={display} field={field} size={140} />
-          <ul className="flex-1 space-y-1.5 text-xs">
-            {display.map((e) => {
-              const c = colorForField(field, e.label);
-              const p = Math.round((e.count / (total || 1)) * 100);
-              return (
-                <li key={e.label} className="flex items-center gap-2">
-                  <span
-                    className="inline-block h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: c }}
-                  />
-                  <span className="flex-1 truncate text-[#1d1d1f]">{e.label}</span>
-                  <span className="text-[#6e6e73]">{e.count}건</span>
-                  <span className="w-10 text-right font-semibold text-[#1d1d1f]">{p}%</span>
-                </li>
-              );
-            })}
-          </ul>
+        <div className="mt-4 flex flex-col items-start gap-5 rounded-2xl bg-[#f8f8fa] p-5 sm:flex-row">
+          <Donut entries={display} size={150} />
+          <div className="flex-1 overflow-hidden">
+            <table className="w-full text-[14px]">
+              <tbody>
+                {display.map((e) => {
+                  const c = breakdownColor(display, e.label);
+                  const p = Math.round((e.count / (total || 1)) * 100);
+                  return (
+                    <tr key={e.label} className="border-b border-black/5 last:border-b-0">
+                      <td className="py-2 pr-4">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="inline-block h-2.5 w-2.5 rounded-full"
+                            style={{ backgroundColor: c }}
+                          />
+                          <span className="font-medium text-[#1d1d1f]">{e.label}</span>
+                        </div>
+                      </td>
+                      <td className="py-2 pr-4 text-[#6e6e73]">{e.count}건</td>
+                      <td className="w-16 py-2 text-right font-bold text-[#1d1d1f]">{p}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
