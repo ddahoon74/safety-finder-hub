@@ -38,6 +38,15 @@ const SECTOR_PALETTE = ["#007AFF", "#0A84FF", "#5AC8FA", "#5856D6", "#32ADE6", "
 const TYPE_PALETTE = ["#AF52DE", "#BF5AF2", "#5856D6", "#FF2D92", "#DA70D6", "#9370DB", "#8E44EC"];
 const LEGAL_PALETTE = ["#6E6E73", "#8E8E93", "#3A3A3C", "#48484A", "#636366", "#545458", "#7C7C82"];
 
+// --- Samsung-blue single-tone palette for statistics breakdown panels
+const BREAKDOWN_COLORS = ["#1428A0", "#4D67C3", "#8093D5", "#B3BFE7"];
+function breakdownColor(entries: { label: string; count: number }[], targetLabel: string): string {
+  if (targetLabel === "기타") return "#D1D5DB";
+  const idx = entries.findIndex((e) => e.label === targetLabel);
+  if (idx >= 0 && idx < BREAKDOWN_COLORS.length) return BREAKDOWN_COLORS[idx];
+  return "#D1D5DB";
+}
+
 function hashIdx(value: string, len: number) {
   let h = 0;
   for (let i = 0; i < value.length; i++) h = (h * 31 + value.charCodeAt(i)) >>> 0;
