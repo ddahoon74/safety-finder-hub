@@ -121,11 +121,9 @@ function colorForField(field: Field, label: string): string {
 
 function Donut({
   entries,
-  field,
-  size = 160,
+  size = 150,
 }: {
   entries: { label: string; count: number }[];
-  field: Field;
   size?: number;
 }) {
   const total = entries.reduce((s, x) => s + x.count, 0) || 1;
@@ -146,7 +144,7 @@ function Donut({
     const xi1 = r + inner * Math.cos(start);
     const yi1 = r + inner * Math.sin(start);
     const d = `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${xi2} ${yi2} A ${inner} ${inner} 0 ${large} 0 ${xi1} ${yi1} Z`;
-    return { d, color: colorForField(field, e.label), label: e.label, count: e.count };
+    return { d, color: breakdownColor(entries, e.label), label: e.label, count: e.count };
   });
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
