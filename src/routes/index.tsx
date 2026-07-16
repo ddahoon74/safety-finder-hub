@@ -169,7 +169,12 @@ function StatItem({
   const { arr, total } = useMemo(() => tally(rows, field), [rows, field]);
   const top = arr[0];
   const pct = top && total > 0 ? Math.round((top.count / total) * 100) : 0;
-  const color = top ? colorForField(field, top.label) : "#8E8E93";
+  const color =
+    top
+      ? field === "ManagementStage"
+        ? stageColor(top.label)
+        : "#1428A0"
+      : "#8E8E93";
   const display = useMemo(() => topWithOther(arr, 4), [arr]);
 
   return (
