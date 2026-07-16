@@ -287,10 +287,8 @@ function Index() {
         <div className="mx-auto max-w-6xl px-6 py-10">
           <div className="flex items-center gap-4">
             <div
-              className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-[0_4px_14px_rgba(0,122,255,0.35)]"
-              style={{
-                background: "linear-gradient(135deg, #007AFF 0%, #5856D6 100%)",
-              }}
+              className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-[0_4px_14px_rgba(20,40,160,0.35)]"
+              style={{ backgroundColor: "#1428A0" }}
             >
               <Search className="h-5 w-5" />
             </div>
@@ -311,13 +309,13 @@ function Index() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="예: 하천 정비, 산사태, 소방차량 …"
-                className="h-14 rounded-2xl border-transparent bg-[#f2f2f7] pl-12 pr-4 text-base shadow-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+                className="h-14 rounded-2xl border-transparent bg-[#f2f2f7] pl-12 pr-4 text-base shadow-none focus-visible:ring-2 focus-visible:ring-[#1428A0]"
               />
             </div>
             <Button
               type="submit"
               className="h-14 rounded-2xl px-8 text-base font-semibold text-white hover:opacity-90"
-              style={{ backgroundColor: "#007AFF" }}
+              style={{ backgroundColor: "#1428A0" }}
             >
               검색
             </Button>
