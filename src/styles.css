@@ -6,14 +6,13 @@
 
 @theme {
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    "Apple SD Gothic Neo", "Nanum Gothic", ui-sans-serif, system-ui, sans-serif;
+    "Nanum Gothic", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    ui-sans-serif, system-ui, sans-serif;
   --font-serif:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text",
-    "Apple SD Gothic Neo", "Nanum Gothic", ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #007aff;
+    "Nanum Gothic", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #1428a0;
   --color-brand-foreground: #ffffff;
-  --color-accent-indigo: #5856d6;
 }
 
 
