@@ -456,8 +456,8 @@ function ResultSection({
                       onClick={() => onSelect(row)}
                       className="h-8 rounded-lg px-3 text-xs font-semibold transition hover:opacity-80"
                       style={{
-                        backgroundColor: "rgba(0,122,255,0.10)",
-                        color: "#007AFF",
+                        backgroundColor: "rgba(20,40,160,0.10)",
+                        color: "#1428A0",
                       }}
                     >
                       상세
