@@ -155,7 +155,7 @@ function Donut({
   );
 }
 
-function StatItem({
+function StatPill({
   field,
   rows,
   expanded,
@@ -169,13 +169,11 @@ function StatItem({
   const { arr, total } = useMemo(() => tally(rows, field), [rows, field]);
   const top = arr[0];
   const pct = top && total > 0 ? Math.round((top.count / total) * 100) : 0;
-  const color =
-    top
-      ? field === "ManagementStage"
-        ? stageColor(top.label)
-        : "#1428A0"
-      : "#8E8E93";
-  const display = useMemo(() => topWithOther(arr, 4), [arr]);
+  const color = top
+    ? field === "ManagementStage"
+      ? stageColor(top.label)
+      : "#1428A0"
+    : "#8E8E93";
 
   return (
     <div className="flex flex-col">
@@ -197,36 +195,63 @@ function StatItem({
           <span className="text-xs text-slate-400">-</span>
         )}
       </div>
-      {expanded && top && (
-        <div className="mt-4 flex flex-col items-start gap-5 rounded-2xl bg-[#f8f8fa] p-5 sm:flex-row">
-          <Donut entries={display} size={150} />
-          <div className="flex-1 overflow-hidden">
-            <table className="w-full text-[14px]">
-              <tbody>
-                {display.map((e) => {
-                  const c = breakdownColor(display, e.label);
-                  const p = Math.round((e.count / (total || 1)) * 100);
-                  return (
-                    <tr key={e.label} className="border-b border-black/5 last:border-b-0">
-                      <td className="py-2 pr-4">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="inline-block h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: c }}
-                          />
-                          <span className="font-medium text-[#1d1d1f]">{e.label}</span>
-                        </div>
-                      </td>
-                      <td className="py-2 pr-4 text-[#6e6e73]">{e.count}건</td>
-                      <td className="w-16 py-2 text-right font-bold text-[#1d1d1f]">{p}%</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+    </div>
+  );
+}
+
+function BreakdownPanel({ field, rows }: { field: Field; rows: ProjectRow[] }) {
+  const { arr, total } = useMemo(() => tally(rows, field), [rows, field]);
+  const display = useMemo(() => topWithOther(arr, 4), [arr]);
+  if (display.length === 0) return null;
+
+  return (
+    <div
+      className="mt-4 rounded-2xl bg-[#f8f8fa] p-5"
+      style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 24 }}
+    >
+      <div style={{ width: 140, height: 140, flexShrink: 0 }}>
+        <Donut entries={display} size={140} />
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="mb-2 text-xs font-semibold text-[#6e6e73]">
+          {FIELD_LABEL[field]} 전체 구성
         </div>
-      )}
+        <table className="w-full" style={{ fontSize: 14 }}>
+          <tbody>
+            {display.map((e) => {
+              const c = breakdownColor(display, e.label);
+              const p = Math.round((e.count / (total || 1)) * 100);
+              return (
+                <tr key={e.label} className="border-b border-black/5 last:border-b-0">
+                  <td className="py-2 pr-4">
+                    <div className="flex items-center gap-2">
+                      <span
+                        style={{
+                          display: "inline-block",
+                          width: 10,
+                          height: 10,
+                          borderRadius: 9999,
+                          backgroundColor: c,
+                        }}
+                      />
+                      <span className="font-medium text-[#1d1d1f]">{e.label}</span>
+                    </div>
+                  </td>
+                  <td className="py-2 pr-4 text-right text-[#6e6e73]" style={{ width: 80 }}>
+                    {e.count}건
+                  </td>
+                  <td
+                    className="py-2 text-right font-bold text-[#1d1d1f]"
+                    style={{ width: 64 }}
+                  >
+                    {p}%
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -244,17 +269,20 @@ function StatsCard({ title, rows }: { title: string; rows: ProjectRow[] }) {
       {rows.length === 0 ? (
         <p className="py-6 text-center text-xs text-[#8e8e93]">데이터 없음</p>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {fields.map((f) => (
-            <StatItem
-              key={f}
-              field={f}
-              rows={rows}
-              expanded={expanded === f}
-              onToggle={() => setExpanded(expanded === f ? null : f)}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {fields.map((f) => (
+              <StatPill
+                key={f}
+                field={f}
+                rows={rows}
+                expanded={expanded === f}
+                onToggle={() => setExpanded(expanded === f ? null : f)}
+              />
+            ))}
+          </div>
+          {expanded && <BreakdownPanel field={expanded} rows={rows} />}
+        </>
       )}
     </div>
   );
