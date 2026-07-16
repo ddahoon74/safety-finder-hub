@@ -519,7 +519,7 @@ function DetailDialog({
           <Button
             onClick={onClose}
             className="rounded-xl text-white hover:opacity-90"
-            style={{ backgroundColor: "#007AFF" }}
+            style={{ backgroundColor: "#1428A0" }}
           >
             닫기
           </Button>
