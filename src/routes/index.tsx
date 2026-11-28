@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { searchProjects, type ProjectRow } from "@/lib/supabase-search";
+import { BudgetDialog } from "@/components/BudgetDialog";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -293,6 +294,7 @@ function Index() {
   const [input, setInput] = useState("");
   const [keyword, setKeyword] = useState("");
   const [selected, setSelected] = useState<ProjectRow | null>(null);
+  const [budgetTarget, setBudgetTarget] = useState<ProjectRow | null>(null);
   const [statsOpen, setStatsOpen] = useState(true);
 
   const { data, isFetching, isError, error } = useQuery({
@@ -406,12 +408,14 @@ function Index() {
               title="일치 사업"
               rows={results.exact}
               onSelect={setSelected}
+              onBudget={setBudgetTarget}
               emptyText="정확히 포함된 사업이 없습니다."
             />
             <ResultSection
               title="유사 사업"
               rows={results.similar}
               onSelect={setSelected}
+              onBudget={setBudgetTarget}
               emptyText="유사한 사업이 없습니다."
             />
           </div>
@@ -419,6 +423,7 @@ function Index() {
       </main>
 
       <DetailDialog row={selected} onClose={() => setSelected(null)} />
+      <BudgetDialog row={budgetTarget} onClose={() => setBudgetTarget(null)} />
     </div>
   );
 }
@@ -427,11 +432,13 @@ function ResultSection({
   title,
   rows,
   onSelect,
+  onBudget,
   emptyText,
 }: {
   title: string;
   rows: ProjectRow[];
   onSelect: (r: ProjectRow) => void;
+  onBudget: (r: ProjectRow) => void;
   emptyText: string;
 }) {
   return (
@@ -456,6 +463,7 @@ function ResultSection({
                 <th className="border-b border-black/5 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">법정분류</th>
                 <th className="border-b border-black/5 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">재난관리단계</th>
                 <th className="border-b border-black/5 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">상세</th>
+                <th className="border-b border-black/5 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">예산·집행</th>
               </tr>
             </thead>
             <tbody>
@@ -489,6 +497,18 @@ function ResultSection({
                       }}
                     >
                       상세
+                    </button>
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    <button
+                      onClick={() => onBudget(row)}
+                      className="h-8 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition hover:opacity-80"
+                      style={{
+                        backgroundColor: "rgba(20,40,160,0.10)",
+                        color: "#1428A0",
+                      }}
+                    >
+                      예산·집행
                     </button>
                   </td>
                 </tr>
