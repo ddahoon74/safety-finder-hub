@@ -67,6 +67,7 @@ export async function fetchLofinBudget(
     const res = await fetch(`${LOFIN_ENDPOINT}?${params.toString()}`, {
       method: "GET",
       redirect: "manual",
+      signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/json" },
     });
 
