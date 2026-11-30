@@ -1,14 +1,20 @@
 import {
   getKstPastDates,
+  getLofinErrorKind,
+  maskLofinRequestUrl,
   matchesMunicipality,
   normalizeLofinRow,
   parseLofinResponse,
+  redactLofinSecret,
+  type LofinBudgetDebug,
   type LofinBudgetResponse,
 } from "./lofin-budget-utils";
 
 const LOFIN_ENDPOINT = "https://www.lofin365.go.kr/lf/hub/QWGJK";
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const CACHE_MAX_SIZE = 200;
+const REQUEST_TIMEOUT_MS = 8000;
+const DEBUG_RESPONSE_LENGTH = 200;
 
 interface CacheEntry {
   expiresAt: number;
@@ -27,6 +33,34 @@ function setCache(key: string, value: LofinBudgetResponse) {
     if (firstKey !== undefined) memoryCache.delete(firstKey);
   }
   memoryCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, value });
+}
+
+class LofinRequestError extends Error {
+  readonly debug: LofinBudgetDebug;
+
+  constructor(message: string, debug: LofinBudgetDebug) {
+    super(message);
+    this.name = "LofinRequestError";
+    this.debug = debug;
+  }
+}
+
+function fail(message: string, debug: LofinBudgetDebug): never {
+  console.error("[lofin-budget] request failed", debug);
+  throw new LofinRequestError(message, debug);
+}
+
+export function getLofinBudgetDebug(error: unknown, apiKey: string): LofinBudgetDebug {
+  if (error instanceof LofinRequestError) return error.debug;
+  return {
+    requestUrl: "",
+    httpStatus: null,
+    responsePreview: redactLofinSecret(
+      error instanceof Error ? error.message : String(error),
+      apiKey,
+    ).slice(0, DEBUG_RESPONSE_LENGTH),
+    errorKind: getLofinErrorKind(error),
+  };
 }
 
 export interface LofinBudgetInput {
@@ -63,28 +97,63 @@ export async function fetchLofinBudget(
       dbiz_nm: trimmedName,
       exe_ymd: exeYmd,
     });
+    const requestUrl = `${LOFIN_ENDPOINT}?${params.toString()}`;
+    const maskedRequestUrl = maskLofinRequestUrl(requestUrl);
 
-    const res = await fetch(`${LOFIN_ENDPOINT}?${params.toString()}`, {
-      method: "GET",
-      redirect: "manual",
-      signal: AbortSignal.timeout(8000),
-      headers: { Accept: "application/json" },
-    });
+    let res: Response;
+    try {
+      res = await fetch(requestUrl, {
+        method: "GET",
+        redirect: "manual",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        headers: { Accept: "application/json" },
+      });
+    } catch (error) {
+      fail("LOFIN365 request failed", {
+        requestUrl: maskedRequestUrl,
+        httpStatus: null,
+        responsePreview: "",
+        errorKind: getLofinErrorKind(error),
+      });
+    }
+
+    let text: string;
+    try {
+      text = await res.text();
+    } catch (error) {
+      fail("LOFIN365 response read failed", {
+        requestUrl: maskedRequestUrl,
+        httpStatus: res.status,
+        responsePreview: "",
+        errorKind: getLofinErrorKind(error),
+      });
+    }
+
+    const responsePreview = redactLofinSecret(text, apiKey).slice(0, DEBUG_RESPONSE_LENGTH);
+    const debugBase = {
+      requestUrl: maskedRequestUrl,
+      httpStatus: res.status,
+      responsePreview,
+    };
 
     if (res.status >= 300 && res.status < 400) {
-      throw new Error(`LOFIN365 unexpected redirect (${res.status})`);
+      fail(`LOFIN365 unexpected redirect (${res.status})`, {
+        ...debugBase,
+        errorKind: "UNEXPECTED_REDIRECT",
+      });
     }
     if (!res.ok) {
-      throw new Error(`LOFIN365 HTTP ${res.status}`);
+      fail(`LOFIN365 HTTP ${res.status}`, { ...debugBase, errorKind: "HTTP_ERROR" });
     }
 
-    const text = await res.text();
     let json: unknown;
     try {
       json = JSON.parse(text);
     } catch {
-      console.error("[lofin-budget] non-JSON response snippet:", text.slice(0, 300));
-      throw new Error("LOFIN365 invalid JSON response");
+      fail("LOFIN365 invalid JSON response", {
+        ...debugBase,
+        errorKind: "INVALID_JSON",
+      });
     }
 
     const { code, message, rawRows } = parseLofinResponse(json);
@@ -107,7 +176,7 @@ export async function fetchLofinBudget(
       if (code.startsWith("INFO-")) {
         continue;
       }
-      throw new Error(`LOFIN365 API error (${code})`);
+      fail(`LOFIN365 API error (${code})`, { ...debugBase, errorKind: "API_ERROR" });
     }
 
     if (rawRows.length === 0) {

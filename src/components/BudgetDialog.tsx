@@ -149,7 +149,7 @@ export function BudgetDialog({
 }) {
   const fetchBudgetFn = useServerFn(getLofinBudget);
 
-  const { data, isPending, isError } = useQuery({
+  const { data, isPending, isError, error } = useQuery({
     queryKey: ["lofin-budget", row?.ProjectName ?? "", row?.Province ?? "", row?.District ?? ""],
     queryFn: () =>
       fetchBudgetFn({
@@ -194,19 +194,38 @@ export function BudgetDialog({
             </div>
           )}
 
-          {!isPending && isError && (
-            <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-6 text-center text-sm text-red-700">
-              예산 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.
+          {!isPending && (isError || data?.debug) && (
+            <div>
+              <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-6 text-center text-sm text-red-700">
+                예산 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.
+              </div>
+              <div className="mt-3 space-y-1.5 rounded-xl bg-black/5 p-3 text-left text-xs leading-relaxed text-[#6e6e73]">
+                <div className="font-semibold">임시 디버그 정보</div>
+                <div>
+                  <span className="font-medium">HTTP 상태:</span>{" "}
+                  {data?.debug?.httpStatus ?? "응답 없음"}
+                </div>
+                <div className="whitespace-pre-wrap break-words">
+                  <span className="font-medium">응답 앞 200자:</span>{" "}
+                  {data?.debug?.responsePreview ||
+                    (error instanceof Error ? error.message.slice(0, 200) : "응답 본문 없음")}
+                </div>
+                <div>
+                  <span className="font-medium">오류 종류:</span>{" "}
+                  {data?.debug?.errorKind ||
+                    (error instanceof Error ? error.name : "UNKNOWN_ERROR")}
+                </div>
+              </div>
             </div>
           )}
 
-          {!isPending && !isError && (!data?.matched || rows.length === 0) && (
+          {!isPending && !isError && !data?.debug && (!data?.matched || rows.length === 0) && (
             <div className="rounded-2xl bg-[#f8f8fa] px-5 py-8 text-center text-sm text-[#6e6e73]">
               지방재정365에서 일치하는 사업을 찾지 못했습니다. 사업명이 다르거나 아직 반영되지 않았을 수 있습니다.
             </div>
           )}
 
-          {!isPending && !isError && rows.length > 0 && (
+          {!isPending && !isError && !data?.debug && rows.length > 0 && (
             <div className="space-y-4">
               {rows.length > 1 && (
                 <div className="text-xs font-medium text-[#6e6e73]">

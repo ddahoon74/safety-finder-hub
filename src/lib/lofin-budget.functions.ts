@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { fetchLofinBudget } from "./lofin-budget.server";
+import { fetchLofinBudget, getLofinBudgetDebug } from "./lofin-budget.server";
 import type { LofinBudgetResponse } from "./lofin-budget-utils";
 
 const inputSchema = z.object({
@@ -14,14 +14,34 @@ export const getLofinBudget = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<LofinBudgetResponse> => {
     const apiKey = process.env["LOFIN_API_KEY"];
     if (!apiKey) {
-      throw new Error("LOFIN_API_KEY is not configured");
+      return {
+        asOf: null,
+        rows: [],
+        matched: false,
+        debug: {
+          requestUrl: "",
+          httpStatus: null,
+          responsePreview: "",
+          errorKind: "CONFIGURATION_ERROR",
+        },
+      };
     }
-    return fetchLofinBudget(
-      {
-        name: data.name,
-        province: data.province ?? null,
-        district: data.district ?? null,
-      },
-      apiKey,
-    );
+
+    try {
+      return await fetchLofinBudget(
+        {
+          name: data.name,
+          province: data.province ?? null,
+          district: data.district ?? null,
+        },
+        apiKey,
+      );
+    } catch (error) {
+      return {
+        asOf: null,
+        rows: [],
+        matched: false,
+        debug: getLofinBudgetDebug(error, apiKey),
+      };
+    }
   });

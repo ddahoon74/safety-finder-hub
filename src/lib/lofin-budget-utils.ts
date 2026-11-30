@@ -17,10 +17,36 @@ export interface LofinBudgetRow {
   wa_laf_hg_nm: string;
 }
 
+export interface LofinBudgetDebug {
+  requestUrl: string;
+  httpStatus: number | null;
+  responsePreview: string;
+  errorKind: string;
+}
+
 export interface LofinBudgetResponse {
   asOf: string | null;
   rows: LofinBudgetRow[];
   matched: boolean;
+  debug?: LofinBudgetDebug;
+}
+
+export function maskLofinRequestUrl(url: string): string {
+  const masked = new URL(url);
+  masked.searchParams.set("Key", "***");
+  return masked.toString();
+}
+
+export function redactLofinSecret(value: string, apiKey: string): string {
+  return apiKey ? value.split(apiKey).join("***") : value;
+}
+
+export function getLofinErrorKind(error: unknown): string {
+  if (error instanceof Error) {
+    if (error.name === "TimeoutError" || error.name === "AbortError") return "TIMEOUT";
+    return error.name || "ERROR";
+  }
+  return "UNKNOWN_ERROR";
 }
 
 const PROVINCE_SHORT_MAP: Record<string, string> = {
