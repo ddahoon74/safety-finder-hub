@@ -36,13 +36,13 @@ function BudgetSummaryCard({ rows }: { rows: LofinBudget2026Row[] }) {
 
   return (
     <div className="space-y-4 rounded-2xl border border-[#1428A0]/15 bg-[#1428A0]/[0.04] p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-bold text-[#1428A0]">합계 ({rows.length}건)</span>
-        {dateLabel && <span className="text-xs font-medium text-[#6e6e73]">{dateLabel}</span>}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap sm:justify-between">
+        <span className="text-[13px] font-bold text-[#1428A0]">합계 ({rows.length}건)</span>
+        {dateLabel && <span className="text-[13px] font-medium text-[#6e6e73]">{dateLabel}</span>}
       </div>
 
       <div>
-        <div className="text-xs font-medium text-[#6e6e73]">총 예산현액</div>
+        <div className="text-[13px] font-medium text-[#6e6e73]">총 예산현액</div>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           <span className="text-2xl font-bold tracking-tight text-[#1428A0]">
             {formatKoreanCurrency(totalBudget)}
@@ -55,7 +55,7 @@ function BudgetSummaryCard({ rows }: { rows: LofinBudget2026Row[] }) {
 
       <div>
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
-          <span className="text-xs font-semibold text-[#6e6e73]">총 지출액 · 집행률</span>
+          <span className="text-[13px] font-semibold text-[#6e6e73]">총 지출액 · 집행률</span>
           <span className="text-sm font-bold text-[#1428A0]">{executionRate.toFixed(1)}%</span>
         </div>
         <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/5">
@@ -64,7 +64,7 @@ function BudgetSummaryCard({ rows }: { rows: LofinBudget2026Row[] }) {
             style={{ width: `${execBarWidth}%`, backgroundColor: "#1428A0" }}
           />
         </div>
-        <div className="mt-1.5 text-xs text-[#6e6e73]">
+        <div className="mt-1.5 text-[13px] text-[#6e6e73]">
           지출액{" "}
           <strong className="font-semibold text-[#1d1d1f]">
             {formatKoreanCurrency(totalSpent)}
@@ -90,31 +90,31 @@ function BudgetItemCard({ item }: { item: LofinBudget2026Row }) {
 
   return (
     <div className="space-y-5 rounded-2xl border border-black/5 bg-[#f8f8fa] p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#6e6e73]">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap sm:justify-between">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] font-medium text-[#6e6e73]">
           {item.org_name && (
-            <span className="rounded-full bg-white px-2.5 py-0.5 text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+            <span className="whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
               {item.org_name}
             </span>
           )}
           {item.account && (
-            <span className="rounded-full bg-white px-2.5 py-0.5 text-[#6e6e73] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+            <span className="whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[#6e6e73] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
               {item.account}
             </span>
           )}
         </div>
-        {dateLabel && <span className="text-xs font-medium text-[#6e6e73]">{dateLabel}</span>}
+        {dateLabel && <span className="text-[13px] font-medium text-[#6e6e73]">{dateLabel}</span>}
       </div>
 
       {isNonExact && item.project_name && (
-        <p className="text-xs leading-relaxed text-[#6e6e73]">
+        <p className="text-[13px] leading-relaxed text-[#6e6e73]">
           지방재정365 사업명: {item.project_name} (표기가 달라 유사한 사업명으로 연결)
         </p>
       )}
 
       {/* 예산현액 */}
       <div>
-        <div className="text-xs font-medium text-[#6e6e73]">예산현액</div>
+        <div className="text-[13px] font-medium text-[#6e6e73]">예산현액</div>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           <span className="text-2xl font-bold tracking-tight text-[#1428A0]">
             {formatKoreanCurrency(item.budget)}
@@ -127,7 +127,7 @@ function BudgetItemCard({ item }: { item: LofinBudget2026Row }) {
 
       {/* 재원 구성 */}
       <div>
-        <div className="mb-2 text-xs font-semibold text-[#6e6e73]">재원 구성</div>
+        <div className="mb-2 text-[13px] font-semibold text-[#6e6e73]">재원 구성</div>
         <div className="flex h-3 w-full overflow-hidden rounded-full bg-black/5">
           {totalFunding > 0 ? (
             FUNDING_SERIES.map((s) => {
@@ -146,7 +146,7 @@ function BudgetItemCard({ item }: { item: LofinBudget2026Row }) {
             <div className="h-full w-full bg-black/5" />
           )}
         </div>
-        <div className="mt-3 grid grid-cols-1 gap-x-5 gap-y-2 text-xs sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-x-5 gap-y-2 text-[13px] sm:grid-cols-2">
           {FUNDING_SERIES.map((s) => {
             const val = item[s.key];
             return (
@@ -175,7 +175,7 @@ function BudgetItemCard({ item }: { item: LofinBudget2026Row }) {
       {/* 지출액 및 집행률 */}
       <div>
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
-          <span className="text-xs font-semibold text-[#6e6e73]">지출액 · 집행률</span>
+          <span className="text-[13px] font-semibold text-[#6e6e73]">지출액 · 집행률</span>
           <span className="text-sm font-bold text-[#1428A0]">{execRate.toFixed(1)}%</span>
         </div>
         <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/5">
@@ -184,7 +184,7 @@ function BudgetItemCard({ item }: { item: LofinBudget2026Row }) {
             style={{ width: `${execBarWidth}%`, backgroundColor: "#1428A0" }}
           />
         </div>
-        <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2 text-xs text-[#6e6e73]">
+        <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2 text-[13px] text-[#6e6e73]">
           <span>
             지출액{" "}
             <strong className="font-semibold text-[#1d1d1f]">
@@ -197,7 +197,7 @@ function BudgetItemCard({ item }: { item: LofinBudget2026Row }) {
 
       {/* 분야명 · 부문명 */}
       {sectorPart && (
-        <div className="border-t border-black/5 pt-3 text-xs text-[#6e6e73]">
+        <div className="border-t border-black/5 pt-3 text-[13px] text-[#6e6e73]">
           <span className="font-medium text-[#3a3a3c]">분야 · 부문:</span> {sectorPart}
         </div>
       )}
@@ -222,7 +222,7 @@ export function BudgetDialog({
       row?.Department ?? "",
       row?.AccountType ?? "",
     ],
-    queryFn: () => fetchLofinBudget2026(row!),
+    queryFn: () => row ? fetchLofinBudget2026(row) : Promise.resolve([]),
     enabled: !!row && (typeof row.id === "number" || !!row.ProjectName?.trim()),
     retry: false,
   });
@@ -279,7 +279,7 @@ export function BudgetDialog({
           )}
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-3 text-xs text-[#6e6e73]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-3 text-[13px] text-[#6e6e73]">
           <span>출처: 지방재정365 (행정안전부)</span>
           <a
             href="https://www.lofin365.go.kr"

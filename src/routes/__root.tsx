@@ -93,8 +93,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "재난안전예산 사업 검색" },
       { name: "twitter:description", content: "재난안전예산 사업명을 검색하여 시도·부서·분야·관리단계 등 상세 정보를 확인할 수 있는 조회 도구" },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/5ebd1c33-eac7-4a01-9401-a0541dfa8b28/id-preview-a5d3bccd--23525e4a-444b-4ec6-969d-d6b84df5fc2f.lovable.app-1784161734237.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/5ebd1c33-eac7-4a01-9401-a0541dfa8b28/id-preview-a5d3bccd--23525e4a-444b-4ec6-969d-d6b84df5fc2f.lovable.app-1784161734237.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -119,7 +117,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="ko">
       <head>
         <HeadContent />
       </head>

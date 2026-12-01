@@ -16,28 +16,44 @@ import { searchProjects, type ProjectRow } from "@/lib/supabase-search";
 import { BudgetDialog } from "@/components/BudgetDialog";
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "재난안전예산 사업 검색 · 지자체별 예산 조회" },
+      { name: "description", content: "재난안전예산 사업을 검색하고 지자체, 분야, 재난관리단계와 예산·집행 정보를 확인하세요." },
+      { property: "og:title", content: "재난안전예산 사업 검색 · 지자체별 예산 조회" },
+      { property: "og:description", content: "지자체별 재난안전예산 사업과 예산·집행 정보를 조회합니다." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// --- Apple-style stage colors (예방=green, 대비=blue, 대응=orange, 복구=gray)
-const STAGE_COLORS: Record<string, string> = {
-  예방: "#34C759",
-  대비: "#007AFF",
-  대응: "#FF9500",
-  복구: "#8E8E93",
-};
-function stageColor(stage: string | null): string {
-  if (!stage) return "#8E8E93";
-  for (const key of Object.keys(STAGE_COLORS)) {
-    if (stage.includes(key)) return STAGE_COLORS[key];
+function tagClass(field: Field, value: string | null): string {
+  if (field === "Sector") return "bg-tag-blue-bg text-tag-blue";
+  if (field === "Type") return "bg-tag-purple-bg text-tag-purple";
+  if (field === "ManagementStage") {
+    if (value?.includes("예방")) return "bg-tag-green-bg text-tag-green";
+    if (value?.includes("대비")) return "bg-tag-prepared-bg text-tag-prepared";
+    if (value?.includes("대응")) return "bg-tag-orange-bg text-tag-orange";
   }
-  return "#8E8E93";
+  return "bg-tag-gray-bg text-tag-gray";
 }
 
-// --- Column-scoped palettes as HEX so we can render tint + solid text
-const SECTOR_PALETTE = ["#007AFF", "#0A84FF", "#5AC8FA", "#5856D6", "#32ADE6", "#64D2FF", "#40A0FF"];
-const TYPE_PALETTE = ["#AF52DE", "#BF5AF2", "#5856D6", "#FF2D92", "#DA70D6", "#9370DB", "#8E44EC"];
-const LEGAL_PALETTE = ["#6E6E73", "#8E8E93", "#3A3A3C", "#48484A", "#636366", "#545458", "#7C7C82"];
+const PROVINCE_SHORT: Record<string, string> = {
+  서울특별시: "서울", 부산광역시: "부산", 대구광역시: "대구",
+  인천광역시: "인천", 광주광역시: "광주", 대전광역시: "대전",
+  울산광역시: "울산", 세종특별자치시: "세종", 경기도: "경기",
+  강원도: "강원", 강원특별자치도: "강원", 충청북도: "충북",
+  충청남도: "충남", 전라북도: "전북", 전북특별자치도: "전북",
+  전라남도: "전남", 경상북도: "경북", 경상남도: "경남",
+  제주도: "제주", 제주특별자치도: "제주",
+};
+function municipality(row: ProjectRow): string {
+  const province = row.Province?.trim() ?? "";
+  return [PROVINCE_SHORT[province] ?? province, row.District?.trim()]
+    .filter((value) => value && value !== "-").join(" ") || "-";
+}
 
 // --- Samsung-blue single-tone palette for statistics breakdown panels
 const BREAKDOWN_COLORS = ["#1428A0", "#4D67C3", "#8093D5", "#B3BFE7"];
@@ -48,41 +64,22 @@ function breakdownColor(entries: { label: string; count: number }[], targetLabel
   return "#D1D5DB";
 }
 
-function hashIdx(value: string, len: number) {
-  let h = 0;
-  for (let i = 0; i < value.length; i++) h = (h * 31 + value.charCodeAt(i)) >>> 0;
-  return h % len;
-}
-function colorFor(value: string, palette: string[]) {
-  return palette[hashIdx(value, palette.length)];
-}
-function tintStyle(hex: string): React.CSSProperties {
-  // 13% alpha tint bg + solid text
-  return {
-    backgroundColor: hex + "22",
-    color: hex,
-    boxShadow: `inset 0 0 0 1px ${hex}22`,
-  };
-}
-function Pill({
-  value,
-  color,
-  onClick,
-}: {
-  value: string | null;
-  color: string;
-  onClick?: () => void;
-}) {
-  if (!value) return <span className="text-slate-400">-</span>;
+function Pill({ value, field }: { value: string | null; field: Field }) {
+  if (!value) return <span className="text-muted-foreground">-</span>;
   return (
-    <span
-      onClick={onClick}
-      className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${onClick ? "cursor-pointer transition hover:opacity-80" : ""}`}
-      style={tintStyle(color)}
-    >
+    <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold ${tagClass(field, value)}`}>
       {value}
     </span>
   );
+}
+
+function ProjectTags({ row }: { row: ProjectRow }) {
+  return <>
+    <Pill value={row.Sector} field="Sector" />
+    <Pill value={row.Type} field="Type" />
+    <Pill value={row.LegalCategory} field="LegalCategory" />
+    <Pill value={row.ManagementStage} field="ManagementStage" />
+  </>;
 }
 
 // ------------ Statistics helpers ------------
@@ -111,13 +108,6 @@ function topWithOther(entries: { label: string; count: number }[], topN = 5) {
   const top = entries.slice(0, topN);
   const other = entries.slice(topN).reduce((s, x) => s + x.count, 0);
   return [...top, { label: "기타", count: other }];
-}
-
-function colorForField(field: Field, label: string): string {
-  if (field === "ManagementStage") return stageColor(label);
-  const palette =
-    field === "Sector" ? SECTOR_PALETTE : field === "Type" ? TYPE_PALETTE : LEGAL_PALETTE;
-  return colorFor(label, palette);
 }
 
 function Donut({
@@ -170,30 +160,26 @@ function StatPill({
   const { arr, total } = useMemo(() => tally(rows, field), [rows, field]);
   const top = arr[0];
   const pct = top && total > 0 ? Math.round((top.count / total) * 100) : 0;
-  const color = top
-    ? field === "ManagementStage"
-      ? stageColor(top.label)
-      : "#1428A0"
-    : "#8E8E93";
 
   return (
     <div className="flex flex-col">
-      <span className="text-xs font-medium text-[#6e6e73]">{FIELD_LABEL[field]}</span>
+      <span className="text-[13px] font-medium text-muted-foreground">{FIELD_LABEL[field]}</span>
       <div className="mt-1.5">
         {top ? (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={onToggle}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition hover:opacity-80"
-            style={tintStyle(color)}
+            className={`h-auto max-w-full justify-start gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold ${tagClass(field, top.label)}`}
+            aria-expanded={expanded}
           >
             <span>
               {top.label} {pct}%
             </span>
             {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-          </button>
+          </Button>
         ) : (
-          <span className="text-xs text-slate-400">-</span>
+          <span className="text-[13px] text-slate-400">-</span>
         )}
       </div>
     </div>
@@ -207,14 +193,13 @@ function BreakdownPanel({ field, rows }: { field: Field; rows: ProjectRow[] }) {
 
   return (
     <div
-      className="mt-4 rounded-2xl bg-[#f8f8fa] p-5"
-      style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 24 }}
+      className="mt-4 flex flex-col items-center gap-6 rounded-2xl bg-muted p-4 sm:flex-row sm:p-5"
     >
       <div style={{ width: 140, height: 140, flexShrink: 0 }}>
         <Donut entries={display} size={140} />
       </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="mb-2 text-xs font-semibold text-[#6e6e73]">
+      <div className="min-w-0 w-full flex-1">
+        <div className="mb-2 text-[13px] font-semibold text-muted-foreground">
           {FIELD_LABEL[field]} 전체 구성
         </div>
         <table className="w-full" style={{ fontSize: 14 }}>
@@ -225,7 +210,7 @@ function BreakdownPanel({ field, rows }: { field: Field; rows: ProjectRow[] }) {
               return (
                 <tr key={e.label} className="border-b border-black/5 last:border-b-0">
                   <td className="py-2 pr-4">
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <span
                         style={{
                           display: "inline-block",
@@ -235,14 +220,14 @@ function BreakdownPanel({ field, rows }: { field: Field; rows: ProjectRow[] }) {
                           backgroundColor: c,
                         }}
                       />
-                      <span className="font-medium text-[#1d1d1f]">{e.label}</span>
+                      <span className="break-keep font-medium text-foreground">{e.label}</span>
                     </div>
                   </td>
-                  <td className="py-2 pr-4 text-right text-[#6e6e73]" style={{ width: 80 }}>
+                  <td className="py-2 pr-4 text-right text-muted-foreground" style={{ width: 80 }}>
                     {e.count}건
                   </td>
                   <td
-                    className="py-2 text-right font-bold text-[#1d1d1f]"
+                    className="py-2 text-right font-bold text-foreground"
                     style={{ width: 64 }}
                   >
                     {p}%
@@ -262,16 +247,16 @@ function StatsCard({ title, rows }: { title: string; rows: ProjectRow[] }) {
   const fields: Field[] = ["Sector", "Type", "LegalCategory", "ManagementStage"];
 
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-[0_1px_8px_rgba(0,0,0,0.05)]">
+    <div className="rounded-2xl bg-card p-5 shadow-[0_1px_8px_rgba(0,0,0,0.05)]">
       <div className="mb-4 flex items-baseline justify-between">
-        <h3 className="text-sm font-bold text-[#1d1d1f]">{title}</h3>
-        <span className="text-xs text-[#6e6e73]">{rows.length}건</span>
+        <h3 className="text-sm font-bold text-foreground">{title}</h3>
+        <span className="text-[13px] text-muted-foreground">{rows.length}건</span>
       </div>
       {rows.length === 0 ? (
-        <p className="py-6 text-center text-xs text-[#8e8e93]">데이터 없음</p>
+        <p className="py-6 text-center text-[13px] text-[#8e8e93]">데이터 없음</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2 md:grid-cols-4">
             {fields.map((f) => (
               <StatPill
                 key={f}
@@ -312,40 +297,40 @@ function Index() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f2f2f7] text-[#1d1d1f]">
-      <header className="border-b border-black/5 bg-white/80 backdrop-blur">
-        <div className="mx-auto max-w-6xl px-6 py-10">
-          <div className="flex items-center gap-4">
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="border-b border-black/5 bg-card/80 backdrop-blur">
+        <div className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10">
+          <div className="grid grid-cols-[44px_minmax(0,1fr)] items-center gap-3 md:gap-4">
             <div
-              className="flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-[0_4px_14px_rgba(20,40,160,0.35)]"
-              style={{ backgroundColor: "#1428A0" }}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-primary-foreground shadow-[0_4px_14px_rgba(20,40,160,0.35)]"
+              
             >
               <Search className="h-5 w-5" />
             </div>
-            <div>
-              <h1 className="text-[28px] font-bold leading-tight tracking-tight text-[#1d1d1f]">
+            <div className="min-w-0">
+              <h1 className="break-keep text-[22px] font-bold leading-tight md:text-[28px] text-foreground">
                 재난안전예산 사업 검색
               </h1>
-              <p className="mt-1 text-sm text-[#6e6e73]">
+              <p className="mt-1 text-sm text-muted-foreground">
                 사업명 키워드로 빠르게 조회하세요
               </p>
             </div>
           </div>
 
-          <form onSubmit={submit} className="mt-8 flex gap-2">
-            <div className="relative flex-1">
+          <form onSubmit={submit} className="mt-8 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <div className="relative min-w-0">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#8e8e93]" />
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="예: 하천 정비, 산사태, 소방차량 …"
-                className="h-14 rounded-2xl border-transparent bg-[#f2f2f7] pl-12 pr-4 text-base shadow-none focus-visible:ring-2 focus-visible:ring-[#1428A0]"
+                className="h-14 rounded-2xl border-transparent bg-background pl-12 pr-4 text-base shadow-none focus-visible:ring-2 focus-visible:ring-brand"
               />
             </div>
             <Button
               type="submit"
-              className="h-14 rounded-2xl px-8 text-base font-semibold text-white hover:opacity-90"
-              style={{ backgroundColor: "#1428A0" }}
+              className="h-14 shrink-0 rounded-2xl bg-brand px-5 md:px-8 text-base font-semibold text-primary-foreground hover:opacity-90"
+              
             >
               검색
             </Button>
@@ -353,15 +338,15 @@ function Index() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-10">
+      <main className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10">
         {!keyword && (
-          <div className="rounded-2xl border border-dashed border-black/10 bg-white px-6 py-16 text-center shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-            <p className="text-[#6e6e73]">검색어를 입력하면 관련 사업을 찾아드립니다.</p>
+          <div className="rounded-2xl border border-dashed border-black/10 bg-card px-6 py-16 text-center shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+            <p className="text-muted-foreground">검색어를 입력하면 관련 사업을 찾아드립니다.</p>
           </div>
         )}
 
         {keyword && isFetching && (
-          <div className="flex items-center justify-center gap-2 py-16 text-[#6e6e73]">
+          <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />
             검색 중…
           </div>
@@ -374,26 +359,26 @@ function Index() {
         )}
 
         {keyword && !isFetching && !isError && !hasAny && (
-          <div className="rounded-2xl bg-white px-6 py-16 text-center shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+          <div className="rounded-2xl bg-card px-6 py-16 text-center shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
             <p className="text-lg font-semibold">일치하는 사업이 없습니다</p>
-            <p className="mt-2 text-sm text-[#6e6e73]">다른 키워드로 다시 시도해 보세요.</p>
+            <p className="mt-2 text-sm text-muted-foreground">다른 키워드로 다시 시도해 보세요.</p>
           </div>
         )}
 
         {keyword && !isFetching && hasAny && (
           <div className="space-y-8">
             {/* Stats */}
-            <section className="rounded-2xl bg-white p-5 shadow-[0_1px_8px_rgba(0,0,0,0.05)]">
+            <section className="rounded-2xl bg-card p-5 shadow-[0_1px_8px_rgba(0,0,0,0.05)]">
               <button
                 type="button"
                 onClick={() => setStatsOpen((v) => !v)}
                 className="flex w-full items-center justify-between"
               >
-                <h2 className="text-base font-bold text-[#1d1d1f]">검색 결과 통계</h2>
+                <h2 className="text-base font-bold text-foreground">검색 결과 통계</h2>
                 {statsOpen ? (
-                  <ChevronUp className="h-4 w-4 text-[#6e6e73]" />
+                  <ChevronUp className="h-4 w-4 text-muted-foreground" />
                 ) : (
-                  <ChevronDown className="h-4 w-4 text-[#6e6e73]" />
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 )}
               </button>
               {statsOpen && (
@@ -444,78 +429,55 @@ function ResultSection({
   return (
     <section>
       <div className="mb-4 flex items-baseline gap-2">
-        <h2 className="text-lg font-bold text-[#1d1d1f]">{title}</h2>
-        <span className="text-sm text-[#6e6e73]">({rows.length}건)</span>
+        <h2 className="text-lg font-bold text-foreground">{title}</h2>
+        <span className="text-sm text-muted-foreground">({rows.length}건)</span>
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-black/10 bg-white px-6 py-10 text-center text-sm text-[#6e6e73]">
+        <div className="rounded-2xl border border-dashed border-black/10 bg-card px-6 py-10 text-center text-sm text-muted-foreground">
           {emptyText}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-white shadow-[0_1px_8px_rgba(0,0,0,0.05)]">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="bg-[#f8f8fa] text-[#3a3a3c]">
-                <th className="border-b border-black/5 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">사업명</th>
-                <th className="border-b border-black/5 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">분야</th>
-                <th className="border-b border-black/5 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">유형</th>
-                <th className="border-b border-black/5 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">법정분류</th>
-                <th className="border-b border-black/5 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">재난관리단계</th>
-                <th className="border-b border-black/5 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">상세</th>
-                <th className="border-b border-black/5 px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">예산·집행</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, idx) => (
-                <tr
-                  key={idx}
-                  className="border-b border-black/5 transition hover:bg-[#f2f2f7]"
-                >
-                  <td className="px-4 py-3 font-medium text-[#1d1d1f]">
-                    {row.ProjectName ?? "(사업명 없음)"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Pill value={row.Sector} color={row.Sector ? colorFor(row.Sector, SECTOR_PALETTE) : "#8E8E93"} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <Pill value={row.Type} color={row.Type ? colorFor(row.Type, TYPE_PALETTE) : "#8E8E93"} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <Pill value={row.LegalCategory} color={row.LegalCategory ? colorFor(row.LegalCategory, LEGAL_PALETTE) : "#8E8E93"} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <Pill value={row.ManagementStage} color={stageColor(row.ManagementStage)} />
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <button
-                      onClick={() => onSelect(row)}
-                      className="h-8 rounded-lg px-3 text-xs font-semibold transition hover:opacity-80"
-                      style={{
-                        backgroundColor: "rgba(20,40,160,0.10)",
-                        color: "#1428A0",
-                      }}
-                    >
-                      상세
-                    </button>
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <button
-                      onClick={() => onBudget(row)}
-                      className="h-8 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition hover:opacity-80"
-                      style={{
-                        backgroundColor: "rgba(20,40,160,0.10)",
-                        color: "#1428A0",
-                      }}
-                    >
-                      예산·집행
-                    </button>
-                  </td>
+        <>
+          <div className="space-y-3 md:hidden">
+            {rows.map((row, idx) => (
+              <article key={idx} className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-sm">
+                <h3 className="break-keep text-base font-bold text-foreground">{row.ProjectName ?? "(사업명 없음)"}</h3>
+                <p className="mt-1.5 whitespace-nowrap text-sm text-tag-gray">{municipality(row)}</p>
+                <div className="mt-3 flex flex-wrap gap-2"><ProjectTags row={row} /></div>
+                <div className="mt-4 flex gap-2 border-t border-border pt-3">
+                  <Button variant="secondary" className="h-9 bg-tag-blue-bg text-[13px] font-semibold text-tag-blue" onClick={() => onSelect(row)}>상세</Button>
+                  <Button variant="secondary" className="h-9 bg-tag-blue-bg text-[13px] font-semibold text-tag-blue" onClick={() => onBudget(row)}>예산·집행</Button>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto rounded-2xl bg-card shadow-sm md:block">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="bg-muted text-tag-gray">
+                  {["사업명", "지자체", "분야", "유형", "법정분류", "재난관리단계", "상세", "예산·집행"].map((label) => (
+                    <th key={label} className="whitespace-nowrap border-b border-border px-4 py-3 text-left text-[13px] font-semibold">{label}</th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((row, idx) => (
+                  <tr key={idx} className="border-b border-border even:bg-muted/40 transition hover:bg-muted">
+                    <td className="min-w-48 px-4 py-3 font-medium text-foreground">{row.ProjectName ?? "(사업명 없음)"}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-sm text-tag-gray">{municipality(row)}</td>
+                    <td className="px-4 py-3"><Pill value={row.Sector} field="Sector" /></td>
+                    <td className="px-4 py-3"><Pill value={row.Type} field="Type" /></td>
+                    <td className="px-4 py-3"><Pill value={row.LegalCategory} field="LegalCategory" /></td>
+                    <td className="px-4 py-3"><Pill value={row.ManagementStage} field="ManagementStage" /></td>
+                    <td className="px-4 py-3 text-center"><Button variant="secondary" className="h-8 bg-tag-blue-bg px-3 text-[13px] font-semibold text-tag-blue" onClick={() => onSelect(row)}>상세</Button></td>
+                    <td className="px-4 py-3 text-center"><Button variant="secondary" className="h-8 bg-tag-blue-bg px-3 text-[13px] font-semibold text-tag-blue" onClick={() => onBudget(row)}>예산·집행</Button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </section>
   );
@@ -553,10 +515,10 @@ function DetailDialog({
         <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
           {fields.map(([label, value]) => (
             <div key={label} className="border-b border-black/5 pb-3">
-              <dt className="text-xs font-medium uppercase tracking-wide text-[#6e6e73]">
+              <dt className="text-[13px] font-medium uppercase tracking-wide text-muted-foreground">
                 {label}
               </dt>
-              <dd className="mt-1 text-sm text-[#1d1d1f]">
+              <dd className="mt-1 text-sm text-foreground">
                 {value || <span className="text-[#c7c7cc]">-</span>}
               </dd>
             </div>
@@ -566,8 +528,8 @@ function DetailDialog({
         <DialogFooter>
           <Button
             onClick={onClose}
-            className="rounded-xl text-white hover:opacity-90"
-            style={{ backgroundColor: "#1428A0" }}
+            className="rounded-xl bg-brand text-primary-foreground hover:opacity-90"
+            
           >
             닫기
           </Button>

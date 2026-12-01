@@ -13,6 +13,18 @@
     ui-sans-serif, system-ui, sans-serif;
   --color-brand: #1428a0;
   --color-brand-foreground: #ffffff;
+  --color-tag-blue: #1428A0;
+  --color-tag-blue-bg: #E8ECF8;
+  --color-tag-gray: #3A3A3C;
+  --color-tag-gray-bg: #ECECEE;
+  --color-tag-purple: #7130A0;
+  --color-tag-purple-bg: #F1E8F8;
+  --color-tag-green: #176B32;
+  --color-tag-green-bg: #E4F5E9;
+  --color-tag-prepared: #0056B3;
+  --color-tag-prepared-bg: #E5EFFF;
+  --color-tag-orange: #8A4700;
+  --color-tag-orange-bg: #FFF0D9;
 }
 
 
@@ -153,11 +165,11 @@
   body {
     background-color: #f2f2f7;
     color: var(--color-foreground);
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
     -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3, h4 {
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
   }
 
 }
