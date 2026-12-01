@@ -1,62 +1,79 @@
-# Safety Budget Explorer
+# 재난안전예산 사업 검색
 
-Supabase와 연동된 재난안전예산 사업 검색 웹앱을 만들어줘.
+지자체 재난안전사업을 분류할 때, 같은 사업을 다른 지자체가 어떻게 분류했는지 사업명 검색 한 번으로 비교하는 웹 서비스입니다.
 
-[Supabase 연결 정보]
+- **서비스 주소:** https://safety-finder-hub.lovable.app
+- **출품:** 2026년 「말하는 대로, 바이브 코딩 페스타」(행정안전부)
 
-- Project URL: https://rdorpgfabezfhxcipmqp.supabase.co
+![검색 결과 화면](docs/screenshots/search-result.jpg)
 
-- Publishable Key: sb_publishable_kKGvFnk8XybRELWBA7FHsw_QHvnYIM8
+## 해결하려는 문제
 
-- 테이블명: review_41
+재난안전사업 분류는 지자체 재난안전예산 사전검토의 첫 단계입니다. 분류가 정확해야 지자체가 재난안전에 얼마나, 어떤 재난 유형에 투자하는지 파악할 수 있습니다. 그러나 현장에서는 두 가지 판단이 어렵습니다.
 
-- 컬럼: "Province", "District", "Bureau", "Department", "AccountType", "ProjectName", "Sector", "Type", "LegalCategory", "ManagementStage"
+| 구분 | 현장의 질문 |
+| --- | --- |
+| 포함 여부(누락) | 다른 지자체는 재난안전사업으로 넣었는데 우리는 빠뜨리지 않았을까? |
+| 적절성(오분류) | 분야·유형·법정분류·재난관리단계가 사업 목적과 내용에 맞을까? |
 
-  (컬럼명은 대문자가 섞여 있으니 SQL 쿼리 작성 시 반드시 큰따옴표로 감싸서 사용해줘. 예: select "ProjectName" from review_41)
+담당자가 다른 지자체의 분류 사례를 찾아볼 수단이 없어, 분류가 개인 판단에 좌우됩니다.
 
-[기능]
+## 주요 기능
 
-1. 검색창에 키워드를 입력하면 "ProjectName" 컬럼에서 해당 키워드가 포함된 사업을 검색해서 카드 리스트로 보여줘
+| 기능 | 내용 |
+| --- | --- |
+| 일치·유사 사업 검색 | 사업명에 검색어가 들어간 일치 사업과, 이름은 다르지만 비슷한 유사 사업을 나눠 지자체와 함께 표시 |
+| 분류 태그 | 분야·유형·법정분류·재난관리단계를 색상 태그로 표시해 지자체 간 분류 차이를 비교 |
+| 분류 통계 | 검색 결과의 항목별 최다 분류와 비율, 누르면 도넛 차트로 전체 구성 표시 |
+| 상세 정보 | 시도·구군·실·과·회계구분 확인 |
+| 예산·집행 정보 | 지방재정365 기준 예산현액, 재원 구성(국비·시도비·시군구비), 지출액, 집행률 |
 
-2. 정확히 일치하는 사업이 없어도 유사한 사업명이 있으면 함께 보여줘 (부분 일치 우선순위 높게)
+![예산·집행 화면](docs/screenshots/budget-dialog.jpg)
 
-3. 각 결과 카드에는 사업명, 시도("Province"), 구/군("District"), 부서("Bureau", "Department"), 분야("Sector"), 유형("Type"), 관리단계("ManagementStage")를 표시해줘
+## 사용 데이터
 
-4. 관리단계(예방/대비/대응/복구)는 색상 태그로 구분해서 보여줘
+| 데이터 | 내용 |
+| --- | --- |
+| 재난안전사업 분류 자료 | 국립재난안전연구원 「2026년 지방자치단체 재난안전예산 사전검토 사업분류 결과」(2026. 6. 30.). 41개 지자체(광역 3, 기초 38), 7,644건 검토 결과 중 사업 제외 543건을 뺀 7,101건 |
+| 예산·집행 자료 | 행정안전부 지방재정365 「세부사업별 세출현황」, 2026. 11. 29. 기준 |
 
-5. 카드를 클릭하면 전체 정보를 상세하게 보여주는 모달을 띄워줘
+두 자료는 지자체와 세부사업명으로 연결했습니다. **7,101건 중 7,080건(99.7%)이 연결**되었고, 연결되지 않은 21건 중 16건은 지방재정365 세출현황에 포함되지 않은 상·하수도 특별회계 사업, 5건은 편성 이후 사업명 변경·분할에 따른 것입니다.
 
-6. 검색 결과가 없을 땐 "일치하는 사업이 없습니다" 메시지를 보여줘
+연결할 때 반영한 사항:
+- 인천 서구는 2026년 서해구·검단구로 나뉘어 두 구 모두에서 찾음
+- 광주·전남은 통합특별시 출범으로 지방재정365에서 '전남광주○○'로 표기되어 그 이름으로도 찾음
+- 지방재정365 쪽 사업명에 붙은 '(전환사업)', '(국고보조)' 같은 부기와 특수문자 차이는 무시
 
-[디자인]
+## 기술 구성
 
-- 깔끔하고 가독성 높은 데이터 조회 도구 느낌
+```
+검색 웹앱(Lovable, React)
+  ├─ 사업 검색 ──────▶ Supabase: Review_41 + 검색 함수 search_projects(유사도 검색)
+  └─ 예산·집행 버튼 ──▶ Supabase: lofin_budget_2026(지방재정365 자료 적재)
+```
 
-- Primary 컬러는 #1428A0 (Samsung Blue 톤)
+- **화면:** Lovable(바이브 코딩)로 제작, React + TanStack Start + Tailwind CSS
+- **데이터베이스:** Supabase(PostgreSQL). 표 구조와 보안 설정은 [`supabase/schema.sql`](supabase/schema.sql)
+- **보안:** 행 수준 보안(RLS)으로 조회만 허용, 수정·삭제 차단. 코드에 있는 Supabase 키는 공개용(publishable) 키입니다.
+- **지방재정365 연결 방식:** 처음에는 서버 함수로 Open API를 실시간 호출했으나, 지방재정365가 해외 IP 접속을 막아 서버(해외)에서 호출할 수 없었습니다. 그래서 국내에서 내려받은 세출현황을 [`scripts/build_lofin_budget.py`](scripts/build_lofin_budget.py)로 사업별로 연결한 뒤 Supabase에 적재했습니다. 외부 API에 의존하지 않아 서비스가 안정적으로 동작합니다.
 
-- 카드형 리스트, 라운드 모서리 8~12px, 은은한 그림자
+## 직접 실행하기
 
-- 한글 가독성 좋은 사스리프 폰트
-
-This project was built with [Lovable](https://lovable.dev).
-
-**Live app**: https://safety-finder-hub.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/23525e4a-444b-4ec6-969d-d6b84df5fc2f).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+```bash
+npm install
 npm run dev
 ```
+
+터미널에 표시되는 주소로 브라우저에서 접속합니다. 데이터는 Supabase에서 불러오므로 별도 설정 없이 동작합니다.
+
+예산·집행 자료를 새로 만들 때:
+
+```bash
+python3 scripts/build_lofin_budget.py <지방재정365_CSV_폴더> <Review_41.csv> lofin_budget_2026.csv
+```
+
+## 활용과 확산
+
+- 분류표를 쓰는 다른 업무(국가 재난안전예산 사전협의, 기후·탄소중립 예산 등)에 자료만 바꾸어 적용 가능
+- 설치 없이 웹 주소만으로 이용 가능
+- 수록 자료를 현재 41개 지자체에서 사전검토 대상 243개 지자체 전체로 확대 예정
