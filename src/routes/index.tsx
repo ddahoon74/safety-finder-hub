@@ -413,6 +413,18 @@ function Index() {
   );
 }
 
+// 일치 사업·유사 사업 표가 함께 쓰는 열 정의(너비 합계 100%)
+const TABLE_COLUMNS: { label: string; width: string; align: "left" | "center" }[] = [
+  { label: "사업명", width: "26%", align: "left" },
+  { label: "지자체", width: "12%", align: "left" },
+  { label: "분야", width: "11%", align: "center" },
+  { label: "유형", width: "11%", align: "center" },
+  { label: "법정분류", width: "9%", align: "center" },
+  { label: "재난관리단계", width: "11%", align: "center" },
+  { label: "상세", width: "9%", align: "center" },
+  { label: "예산·집행", width: "11%", align: "center" },
+];
+
 function ResultSection({
   title,
   rows,
@@ -453,23 +465,29 @@ function ResultSection({
             ))}
           </div>
           <div className="hidden overflow-x-auto rounded-2xl bg-card shadow-sm md:block">
-            <table className="w-full border-collapse text-sm">
+            {/* 일치·유사 표가 위아래로 같은 열 위치를 갖도록 열 너비를 고정한다 */}
+            <table className="w-full min-w-[920px] table-fixed border-collapse text-sm">
+              <colgroup>
+                {TABLE_COLUMNS.map((c) => (
+                  <col key={c.label} style={{ width: c.width }} />
+                ))}
+              </colgroup>
               <thead>
                 <tr className="bg-muted text-tag-gray">
-                  {["사업명", "지자체", "분야", "유형", "법정분류", "재난관리단계", "상세", "예산·집행"].map((label) => (
-                    <th key={label} className="whitespace-nowrap border-b border-border px-4 py-3 text-left text-[13px] font-semibold">{label}</th>
+                  {TABLE_COLUMNS.map((c) => (
+                    <th key={c.label} className={`whitespace-nowrap border-b border-border px-4 py-3 text-[13px] font-semibold ${c.align === "left" ? "text-left" : "text-center"}`}>{c.label}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row, idx) => (
                   <tr key={idx} className="border-b border-border even:bg-muted/40 transition hover:bg-muted">
-                    <td className="min-w-48 px-4 py-3 font-medium text-foreground">{row.ProjectName ?? "(사업명 없음)"}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm text-tag-gray">{municipality(row)}</td>
-                    <td className="px-4 py-3"><Pill value={row.Sector} field="Sector" /></td>
-                    <td className="px-4 py-3"><Pill value={row.Type} field="Type" /></td>
-                    <td className="px-4 py-3"><Pill value={row.LegalCategory} field="LegalCategory" /></td>
-                    <td className="px-4 py-3"><Pill value={row.ManagementStage} field="ManagementStage" /></td>
+                    <td className="break-keep px-4 py-3 font-medium text-foreground">{row.ProjectName ?? "(사업명 없음)"}</td>
+                    <td className="truncate whitespace-nowrap px-4 py-3 text-sm text-tag-gray" title={municipality(row)}>{municipality(row)}</td>
+                    <td className="px-4 py-3 text-center"><Pill value={row.Sector} field="Sector" /></td>
+                    <td className="px-4 py-3 text-center"><Pill value={row.Type} field="Type" /></td>
+                    <td className="px-4 py-3 text-center"><Pill value={row.LegalCategory} field="LegalCategory" /></td>
+                    <td className="px-4 py-3 text-center"><Pill value={row.ManagementStage} field="ManagementStage" /></td>
                     <td className="px-4 py-3 text-center"><Button variant="secondary" className="h-8 bg-tag-blue-bg px-3 text-[13px] font-semibold text-tag-blue" onClick={() => onSelect(row)}>상세</Button></td>
                     <td className="px-4 py-3 text-center"><Button variant="secondary" className="h-8 bg-tag-blue-bg px-3 text-[13px] font-semibold text-tag-blue" onClick={() => onBudget(row)}>예산·집행</Button></td>
                   </tr>
