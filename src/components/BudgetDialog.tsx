@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -10,61 +9,118 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { getLofinBudget } from "@/lib/lofin-budget.functions";
 import {
   calcExecutionRate,
   formatAsOfDate,
   formatExactWon,
   formatKoreanCurrency,
-  type LofinBudgetRow,
+  summarizeBudgetRows,
 } from "@/lib/lofin-budget-utils";
-import type { ProjectRow } from "@/lib/supabase-search";
+import {
+  fetchLofinBudget2026,
+  type LofinBudget2026Row,
+  type ProjectRow,
+} from "@/lib/supabase-search";
 
 const FUNDING_SERIES = [
-  { key: "bdg_ntep", label: "국비", color: "#1428A0" },
-  { key: "capep", label: "시도비", color: "#4D67C3" },
-  { key: "sggep", label: "시군구비", color: "#8093D5" },
-  { key: "etc_amt", label: "기타", color: "#B3BFE7" },
+  { key: "national", label: "국비", color: "#1428A0" },
+  { key: "province_fund", label: "시도비", color: "#4D67C3" },
+  { key: "local_fund", label: "시군구비", color: "#8093D5" },
+  { key: "etc_fund", label: "기타", color: "#B3BFE7" },
 ] as const;
 
-function BudgetItemCard({ item, asOf, showHeader }: { item: LofinBudgetRow; asOf: string | null; showHeader: boolean }) {
+function BudgetSummaryCard({ rows }: { rows: LofinBudget2026Row[] }) {
+  const { totalBudget, totalSpent, executionRate } = summarizeBudgetRows(rows);
+  const execBarWidth = Math.min(100, Math.max(0, executionRate));
+  const dateLabel = formatAsOfDate(rows.find((r) => r.base_date)?.base_date);
+
+  return (
+    <div className="space-y-4 rounded-2xl border border-[#1428A0]/15 bg-[#1428A0]/[0.04] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-bold text-[#1428A0]">합계 ({rows.length}건)</span>
+        {dateLabel && <span className="text-xs font-medium text-[#6e6e73]">{dateLabel}</span>}
+      </div>
+
+      <div>
+        <div className="text-xs font-medium text-[#6e6e73]">총 예산현액</div>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <span className="text-2xl font-bold tracking-tight text-[#1428A0]">
+            {formatKoreanCurrency(totalBudget)}
+          </span>
+          <span className="text-sm font-medium text-[#6e6e73]">
+            ({formatExactWon(totalBudget)})
+          </span>
+        </div>
+      </div>
+
+      <div>
+        <div className="mb-1.5 flex items-baseline justify-between gap-2">
+          <span className="text-xs font-semibold text-[#6e6e73]">총 지출액 · 집행률</span>
+          <span className="text-sm font-bold text-[#1428A0]">{executionRate.toFixed(1)}%</span>
+        </div>
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/5">
+          <div
+            className="h-full rounded-full transition-all"
+            style={{ width: `${execBarWidth}%`, backgroundColor: "#1428A0" }}
+          />
+        </div>
+        <div className="mt-1.5 text-xs text-[#6e6e73]">
+          지출액{" "}
+          <strong className="font-semibold text-[#1d1d1f]">
+            {formatKoreanCurrency(totalSpent)}
+          </strong>{" "}
+          ({formatExactWon(totalSpent)})
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BudgetItemCard({ item }: { item: LofinBudget2026Row }) {
   const totalFunding =
-    Math.max(0, item.bdg_ntep) +
-    Math.max(0, item.capep) +
-    Math.max(0, item.sggep) +
-    Math.max(0, item.etc_amt);
-  const execRate = calcExecutionRate(item.ep_amt, item.bdg_cash_amt);
+    Math.max(0, item.national) +
+    Math.max(0, item.province_fund) +
+    Math.max(0, item.local_fund) +
+    Math.max(0, item.etc_fund);
+  const execRate = calcExecutionRate(item.spent, item.budget);
   const execBarWidth = Math.min(100, Math.max(0, execRate));
-  const dateLabel = formatAsOfDate(item.exe_ymd || asOf);
-  const sectorPart = [item.fld_nm, item.part_nm].filter(Boolean).join(" · ");
+  const dateLabel = formatAsOfDate(item.base_date);
+  const sectorPart = [item.field, item.sector].filter(Boolean).join(" · ");
+  const isNonExact = !!item.match_type && item.match_type !== "exact";
 
   return (
     <div className="space-y-5 rounded-2xl border border-black/5 bg-[#f8f8fa] p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#6e6e73]">
-          {showHeader && item.laf_hg_nm && (
+          {item.org_name && (
             <span className="rounded-full bg-white px-2.5 py-0.5 text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
-              {item.laf_hg_nm}
+              {item.org_name}
             </span>
           )}
-          {showHeader && item.acnt_dv_nm && (
+          {item.account && (
             <span className="rounded-full bg-white px-2.5 py-0.5 text-[#6e6e73] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
-              {item.acnt_dv_nm}
+              {item.account}
             </span>
           )}
         </div>
         {dateLabel && <span className="text-xs font-medium text-[#6e6e73]">{dateLabel}</span>}
       </div>
 
+      {isNonExact && item.project_name && (
+        <p className="text-xs leading-relaxed text-[#6e6e73]">
+          지방재정365 사업명: {item.project_name} (표기가 달라 유사한 사업명으로 연결)
+        </p>
+      )}
+
       {/* 예산현액 */}
       <div>
         <div className="text-xs font-medium text-[#6e6e73]">예산현액</div>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
           <span className="text-2xl font-bold tracking-tight text-[#1428A0]">
-            {formatKoreanCurrency(item.bdg_cash_amt)}
+            {formatKoreanCurrency(item.budget)}
           </span>
           <span className="text-sm font-medium text-[#6e6e73]">
-            ({formatExactWon(item.bdg_cash_amt)})
+            ({formatExactWon(item.budget)})
           </span>
         </div>
       </div>
@@ -90,20 +146,25 @@ function BudgetItemCard({ item, asOf, showHeader }: { item: LofinBudgetRow; asOf
             <div className="h-full w-full bg-black/5" />
           )}
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+        <div className="mt-3 grid grid-cols-1 gap-x-5 gap-y-2 text-xs sm:grid-cols-2">
           {FUNDING_SERIES.map((s) => {
             const val = item[s.key];
             return (
-              <div key={s.key} className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[#3a3a3c]">
+              <div key={s.key} className="flex items-baseline justify-between gap-2">
+                <span className="flex shrink-0 items-center gap-1.5 text-[#3a3a3c]">
                   <span
                     className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: s.color }}
                   />
                   {s.label}
                 </span>
-                <span className="font-semibold text-[#1d1d1f]">
-                  {formatKoreanCurrency(val)}
+                <span className="text-right font-semibold text-[#1d1d1f]">
+                  <span className="whitespace-nowrap">{formatKoreanCurrency(val)}</span>
+                  {val !== 0 && (
+                    <span className="ml-1 whitespace-nowrap font-normal text-[#6e6e73]">
+                      ({formatExactWon(val)})
+                    </span>
+                  )}
                 </span>
               </div>
             );
@@ -125,7 +186,11 @@ function BudgetItemCard({ item, asOf, showHeader }: { item: LofinBudgetRow; asOf
         </div>
         <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2 text-xs text-[#6e6e73]">
           <span>
-            지출액 <strong className="font-semibold text-[#1d1d1f]">{formatKoreanCurrency(item.ep_amt)}</strong> ({formatExactWon(item.ep_amt)})
+            지출액{" "}
+            <strong className="font-semibold text-[#1d1d1f]">
+              {formatKoreanCurrency(item.spent)}
+            </strong>{" "}
+            ({formatExactWon(item.spent)})
           </span>
         </div>
       </div>
@@ -147,25 +212,23 @@ export function BudgetDialog({
   row: ProjectRow | null;
   onClose: () => void;
 }) {
-  const fetchBudgetFn = useServerFn(getLofinBudget);
-
-  const { data, isPending, isError, error } = useQuery({
-    queryKey: ["lofin-budget", row?.ProjectName ?? "", row?.Province ?? "", row?.District ?? ""],
-    queryFn: () =>
-      fetchBudgetFn({
-        data: {
-          name: row?.ProjectName ?? "",
-          province: row?.Province ?? null,
-          district: row?.District ?? null,
-        },
-      }),
-    enabled: !!row && !!row.ProjectName?.trim(),
+  const { data: rows = [], isPending, isError } = useQuery({
+    queryKey: [
+      "lofin-budget-2026",
+      row?.id ?? null,
+      row?.ProjectName ?? "",
+      row?.Province ?? "",
+      row?.District ?? "",
+      row?.Department ?? "",
+      row?.AccountType ?? "",
+    ],
+    queryFn: () => fetchLofinBudget2026(row!),
+    enabled: !!row && (typeof row.id === "number" || !!row.ProjectName?.trim()),
     retry: false,
   });
 
   const regionText = [row?.Province, row?.District].filter((v) => v && v !== "-").join(" ");
   const subtitle = [regionText, row?.AccountType].filter(Boolean).join(", ");
-  const rows = data?.rows ?? [];
 
   return (
     <Dialog open={!!row} onOpenChange={(v) => !v && onClose()}>
@@ -194,51 +257,23 @@ export function BudgetDialog({
             </div>
           )}
 
-          {!isPending && (isError || data?.debug) && (
-            <div>
-              <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-6 text-center text-sm text-red-700">
-                예산 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.
-              </div>
-              <div className="mt-3 space-y-1.5 rounded-xl bg-black/5 p-3 text-left text-xs leading-relaxed text-[#6e6e73]">
-                <div className="font-semibold">임시 디버그 정보</div>
-                <div>
-                  <span className="font-medium">HTTP 상태:</span>{" "}
-                  {data?.debug?.httpStatus ?? "응답 없음"}
-                </div>
-                <div className="whitespace-pre-wrap break-words">
-                  <span className="font-medium">응답 앞 200자:</span>{" "}
-                  {data?.debug?.responsePreview ||
-                    (error instanceof Error ? error.message.slice(0, 200) : "응답 본문 없음")}
-                </div>
-                <div>
-                  <span className="font-medium">오류 종류:</span>{" "}
-                  {data?.debug?.errorKind ||
-                    (error instanceof Error ? error.name : "UNKNOWN_ERROR")}
-                </div>
-              </div>
+          {!isPending && isError && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-6 text-center text-sm text-red-700">
+              예산 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.
             </div>
           )}
 
-          {!isPending && !isError && !data?.debug && (!data?.matched || rows.length === 0) && (
+          {!isPending && !isError && rows.length === 0 && (
             <div className="rounded-2xl bg-[#f8f8fa] px-5 py-8 text-center text-sm text-[#6e6e73]">
-              지방재정365에서 일치하는 사업을 찾지 못했습니다. 사업명이 다르거나 아직 반영되지 않았을 수 있습니다.
+              지방재정365에서 일치하는 사업을 찾지 못했습니다.
             </div>
           )}
 
-          {!isPending && !isError && !data?.debug && rows.length > 0 && (
+          {!isPending && !isError && rows.length > 0 && (
             <div className="space-y-4">
-              {rows.length > 1 && (
-                <div className="text-xs font-medium text-[#6e6e73]">
-                  일치하는 세부사업 {rows.length}건
-                </div>
-              )}
+              {rows.length > 1 && <BudgetSummaryCard rows={rows} />}
               {rows.map((item, idx) => (
-                <BudgetItemCard
-                  key={`${item.dbiz_cd}-${item.acnt_dv_nm}-${idx}`}
-                  item={item}
-                  asOf={data?.asOf ?? null}
-                  showHeader={rows.length > 1 || !!item.acnt_dv_nm}
-                />
+                <BudgetItemCard key={`${item.id}-${idx}`} item={item} />
               ))}
             </div>
           )}
