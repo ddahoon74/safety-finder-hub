@@ -18,9 +18,9 @@ import { BudgetDialog } from "@/components/BudgetDialog";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "재난안전예산 사업 검색 · 지자체별 예산 조회" },
+      { title: "재난안전사업 분류 검색 도우미 · 지자체별 분류·예산 조회" },
       { name: "description", content: "재난안전예산 사업을 검색하고 지자체, 분야, 재난관리단계와 예산·집행 정보를 확인하세요." },
-      { property: "og:title", content: "재난안전예산 사업 검색 · 지자체별 예산 조회" },
+      { property: "og:title", content: "재난안전사업 분류 검색 도우미 · 지자체별 분류·예산 조회" },
       { property: "og:description", content: "지자체별 재난안전예산 사업과 예산·집행 정보를 조회합니다." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -309,7 +309,7 @@ function Index() {
             </div>
             <div className="min-w-0">
               <h1 className="break-keep text-[22px] font-bold leading-tight md:text-[28px] text-foreground">
-                재난안전예산 사업 검색
+                재난안전사업 분류 검색 도우미
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 사업명 키워드로 빠르게 조회하세요

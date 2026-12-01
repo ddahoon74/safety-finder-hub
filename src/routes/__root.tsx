@@ -78,20 +78,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "재난안전예산 사업 검색" },
+      { title: "재난안전사업 분류 검색 도우미" },
       {
         name: "description",
         content:
           "재난안전예산 사업명을 검색하여 시도·부서·분야·관리단계 등 상세 정보를 확인할 수 있는 조회 도구",
       },
-      { property: "og:title", content: "재난안전예산 사업 검색" },
+      { property: "og:title", content: "재난안전사업 분류 검색 도우미" },
       {
         property: "og:description",
         content: "재난안전예산 사업명을 검색하여 시도·부서·분야·관리단계 등 상세 정보를 확인할 수 있는 조회 도구",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "재난안전예산 사업 검색" },
+      { name: "twitter:title", content: "재난안전사업 분류 검색 도우미" },
       { name: "twitter:description", content: "재난안전예산 사업명을 검색하여 시도·부서·분야·관리단계 등 상세 정보를 확인할 수 있는 조회 도구" },
     ],
     links: [
